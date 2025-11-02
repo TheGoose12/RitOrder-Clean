@@ -1,0 +1,2375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RitOrder Dashboard</title>
+    <script src="https://unpkg.com/@shopify/app-bridge@3"></script>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            margin: 0;
+            padding: 8px;
+            background: #f4f6f8;
+            line-height: 1.4;
+        }
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+        .header {
+            background: white;
+            padding: 0;
+            border-radius: 6px;
+            margin-bottom: 8px;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+            overflow: hidden;
+        }
+        .header-top {
+            padding: 6px 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        .header-brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .brand-info h1 {
+            margin: 0;
+            color: #202223;
+            font-size: 16px;
+            font-weight: 700;
+        }
+        .brand-info p {
+            margin: 0;
+            color: #6d7175;
+            font-size: 10px;
+        }
+        .header-actions {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+        }
+        .tab-nav {
+            display: flex;
+            padding: 0 12px;
+            background: #fafbfc;
+            border-bottom: 1px solid #e5e7eb;
+        }
+        .tab-btn {
+            padding: 8px 16px;
+            border: none;
+            background: transparent;
+            color: #6b7280;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            transition: all 0.2s;
+            position: relative;
+        }
+        .tab-btn.active {
+            color: #5c6ac4;
+            border-bottom-color: #5c6ac4;
+            background: white;
+        }
+        .tab-btn:hover:not(.active) {
+            color: #374151;
+            background: rgba(255,255,255,0.5);
+        }
+        .header h1 {
+            margin: 0;
+            color: #202223;
+            font-size: 20px;
+            font-weight: 700;
+        }
+        .header p {
+            margin: 2px 0 0 0;
+            color: #6d7175;
+            font-size: 13px;
+        }
+        .header-actions {
+            display: flex;
+            gap: 6px;
+        }
+        .btn {
+            padding: 4px 8px;
+            border: none;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            transition: all 0.2s;
+        }
+        .btn-primary {
+            background: #5c6ac4;
+            color: white;
+        }
+        .btn-primary:hover {
+            background: #4c59a0;
+        }
+        .btn-secondary {
+            background: #f1f2f4;
+            color: #202223;
+            border: 1px solid #d1d5db;
+        }
+        .btn-secondary:hover {
+            background: #e5e7eb;
+        }
+        .btn-danger {
+            background: #d72c0d;
+            color: white;
+        }
+        .btn-danger:hover {
+            background: #b91c1c;
+        }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+        .stat-card {
+            background: white;
+            padding: 16px;
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            text-align: center;
+            position: relative;
+            transition: transform 0.2s, box-shadow 0.2s;
+            border: 1px solid #f0f0f0;
+        }
+        .stat-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+        .stat-card.custom-widget {
+            border-top: 4px solid #5c6ac4;
+        }
+        .stat-card h3 {
+            margin: 0 0 8px 0;
+            color: #5c6ac4;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+        }
+        .stat-value {
+            font-size: 36px;
+            font-weight: 800;
+            color: #202223;
+            margin-bottom: 6px;
+            line-height: 1;
+        }
+        .stat-subtitle {
+            color: #6d7175;
+            font-size: 11px;
+            margin: 0;
+            line-height: 1.3;
+        }
+        .widget-delete {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            background: #d72c0d;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 28px;
+            height: 28px;
+            cursor: pointer;
+            font-size: 14px;
+            display: none;
+        }
+        .stat-card:hover .widget-delete {
+            display: block;
+        }
+        .loading {
+            text-align: center;
+            padding: 60px;
+            color: #6d7175;
+            font-size: 18px;
+        }
+        .loading::before {
+            content: "⏳";
+            font-size: 32px;
+            display: block;
+            margin-bottom: 16px;
+        }
+        .error {
+            background: #fef2f2;
+            color: #dc2626;
+            padding: 24px;
+            border-radius: 12px;
+            margin: 20px 0;
+            border: 1px solid #fecaca;
+        }
+        .last-updated {
+            text-align: center;
+            color: #6d7175;
+            font-size: 14px;
+            margin: 24px 0;
+        }
+        
+        /* Configuration Panel Styles */
+        .config-panel {
+            position: fixed;
+            top: 0;
+            right: -500px;
+            width: 500px;
+            height: 100vh;
+            background: white;
+            box-shadow: -4px 0 20px rgba(0,0,0,0.15);
+            transition: right 0.3s ease;
+            z-index: 1000;
+            overflow-y: auto;
+        }
+        .config-panel.open {
+            right: 0;
+        }
+        .config-header {
+            padding: 16px 20px;
+            border-bottom: 1px solid #e5e7eb;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .config-header h2 {
+            margin: 0;
+            font-size: 18px;
+            color: #202223;
+        }
+        .config-content {
+            padding: 16px 20px;
+        }
+        .config-section {
+            margin-bottom: 20px;
+        }
+        .config-section h3 {
+            margin: 0 0 10px 0;
+            font-size: 16px;
+            color: #202223;
+            font-weight: 600;
+        }
+        .form-group {
+            margin-bottom: 12px;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 4px;
+            font-weight: 600;
+            color: #374151;
+            font-size: 13px;
+        }
+        .form-control {
+            width: 100%;
+            padding: 8px 10px;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            font-size: 13px;
+        }
+        .form-control:focus {
+            outline: none;
+            border-color: #5c6ac4;
+            box-shadow: 0 0 0 3px rgba(92, 106, 196, 0.1);
+        }
+        .widget-list {
+            margin-top: 10px;
+        }
+        .widget-item {
+            background: #f9fafb;
+            padding: 10px 12px;
+            border-radius: 6px;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border: 1px solid #e5e7eb;
+        }
+        .widget-item:hover {
+            background: #f3f4f6;
+            border-color: #5c6ac4;
+        }
+        .order-controls {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            margin-right: 8px;
+        }
+        .order-btn {
+            background: #f3f4f6;
+            border: 1px solid #d1d5db;
+            border-radius: 4px;
+            width: 24px;
+            height: 20px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            color: #6b7280;
+            transition: all 0.2s;
+        }
+        .order-btn:hover {
+            background: #5c6ac4;
+            color: white;
+            border-color: #5c6ac4;
+        }
+        .order-btn:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+        }
+        .widget-item-info {
+            flex: 1;
+        }
+        .widget-item-tag {
+            font-weight: 600;
+            color: #5c6ac4;
+            font-size: 14px;
+            line-height: 1.2;
+        }
+        .widget-item-label {
+            color: #6d7175;
+            font-size: 12px;
+            line-height: 1.2;
+            margin-top: 2px;
+        }
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 999;
+            display: none;
+        }
+        .overlay.show {
+            display: block;
+        }
+        
+        /* Order Details Modal */
+        .order-modal {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 90%;
+            max-width: 700px;
+            max-height: 80vh;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            z-index: 1001;
+            display: none;
+            overflow: hidden;
+        }
+        .order-modal.show {
+            display: block;
+        }
+        .modal-header {
+            padding: 12px 16px;
+            border-bottom: 1px solid #e5e7eb;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #f8f9fa;
+        }
+        .modal-header h2 {
+            margin: 0;
+            font-size: 16px;
+            color: #202223;
+        }
+        .modal-content {
+            padding: 24px;
+            max-height: 50vh;
+            overflow-y: auto;
+        }
+        .order-item {
+            background: #f9fafb;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 12px;
+            transition: all 0.2s;
+        }
+        .order-item:hover {
+            background: #f3f4f6;
+            border-color: #5c6ac4;
+        }
+        .order-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+        .order-name {
+            font-weight: 600;
+            font-size: 16px;
+            color: #202223;
+        }
+        .order-type {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+        .order-type.pickup {
+            background: #fef3c7;
+            color: #92400e;
+        }
+        .order-type.shipping {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+        .customer-name {
+            color: #6b7280;
+            font-size: 14px;
+            margin-bottom: 8px;
+        }
+        .order-items {
+            font-size: 14px;
+            color: #4b5563;
+            margin-bottom: 8px;
+        }
+        .shopify-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            color: #5c6ac4;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 600;
+        }
+        .shopify-link:hover {
+            color: #4c59a0;
+        }
+        .clickable-widget {
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .clickable-widget:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+        }
+        .stat-card.disabled {
+            opacity: 0.5;
+            pointer-events: none;
+        }
+        
+        /* Widget Filter Controls */
+        .filter-controls {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 16px;
+            padding: 12px 16px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            justify-content: center;
+        }
+        .filter-btn {
+            padding: 4px 8px;
+            border: 1px solid #e5e7eb;
+            border-radius: 4px;
+            background: white;
+            color: #374151;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .filter-btn:hover {
+            border-color: #5c6ac4;
+            color: #5c6ac4;
+        }
+        .filter-btn.active {
+            background: #5c6ac4;
+            border-color: #5c6ac4;
+            color: white;
+        }
+        .filter-btn.active:hover {
+            background: #4c59a0;
+            border-color: #4c59a0;
+        }
+        
+        /* Widget Display Modes */
+        .display-mode-toggle {
+            display: flex;
+            gap: 8px;
+            margin-left: auto;
+        }
+        .mode-btn {
+            padding: 6px 12px;
+            border: 1px solid #d1d5db;
+            background: #f9fafb;
+            color: #374151;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .mode-btn:first-child {
+            border-radius: 6px 0 0 6px;
+        }
+        .mode-btn:last-child {
+            border-radius: 0 6px 6px 0;
+            border-left: none;
+        }
+        .mode-btn.active {
+            background: #5c6ac4;
+            border-color: #5c6ac4;
+            color: white;
+        }
+        .mode-btn:hover:not(.active) {
+            background: #f3f4f6;
+        }
+        
+        /* Compact Mode Styles */
+        .compact-section {
+            margin-top: 32px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        .compact-header {
+            padding: 20px 24px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #e5e7eb;
+        }
+        .compact-header h2 {
+            margin: 0;
+            font-size: 18px;
+            color: #202223;
+        }
+        .compact-grid {
+            padding: 16px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 12px;
+        }
+        .compact-widget {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 16px;
+            background: #f9fafb;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .compact-widget:hover {
+            background: #f3f4f6;
+            border-color: #5c6ac4;
+        }
+        .compact-widget-label {
+            font-weight: 600;
+            color: #202223;
+            font-size: 14px;
+        }
+        .compact-widget-value {
+            font-weight: 800;
+            color: #5c6ac4;
+            font-size: 16px;
+        }
+        
+        /* Product Summary Section */
+        .product-summary-section {
+            margin-top: 24px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        .product-summary-header {
+            padding: 12px 16px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #e5e7eb;
+        }
+        .product-summary-header h2 {
+            margin: 0;
+            font-size: 16px;
+            color: #202223;
+        }
+        .product-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            padding: 12px;
+        }
+        .product-card {
+            background: #f9fafb;
+            border: 1px solid #e5e7eb;
+            border-radius: 6px;
+            padding: 16px 20px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            min-height: 60px;
+        }
+        .product-card:hover {
+            background: #f3f4f6;
+            border-color: #5c6ac4;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(92, 106, 196, 0.1);
+        }
+        .product-count {
+            font-weight: 800;
+            font-size: 28px;
+            color: #5c6ac4;
+            line-height: 1;
+            flex-shrink: 0;
+            min-width: 60px;
+            text-align: center;
+        }
+        .product-name {
+            font-weight: 600;
+            font-size: 16px;
+            color: #202223;
+            line-height: 1.3;
+            flex: 1;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+            hyphens: auto;
+        }
+        
+        /* Copy button styling */
+        .copy-btn {
+            background: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-radius: 4px;
+            padding: 6px 10px;
+            color: #6c757d;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            transition: all 0.2s;
+            min-height: 28px;
+        }
+        .copy-btn:hover {
+            background: #5c6ac4;
+            color: white;
+            border-color: #5c6ac4;
+        }
+        .copy-btn.copied {
+            background: #28a745;
+            color: white;
+            border-color: #28a745;
+        }
+        
+        /* Order number link styling */
+        .order-number-link {
+            background: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-radius: 12px;
+            padding: 2px 8px;
+            color: #495057;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 13px;
+            transition: all 0.2s;
+            display: inline-block;
+            margin-right: 8px;
+        }
+        .order-number-link:hover {
+            background: #5c6ac4;
+            color: white;
+            border-color: #5c6ac4;
+            transform: translateY(-1px);
+            box-shadow: 0 2px 4px rgba(92, 106, 196, 0.2);
+        }
+        
+        /* Print styles for pick & pack list - very compact */
+        @media print {
+            .header, .filter-controls, .btn, .header-actions, .tab-nav {
+                display: none !important;
+            }
+            #picklistContent {
+                display: block !important;
+            }
+            #dashboardContent {
+                display: none !important;
+            }
+            body {
+                background: white;
+                font-size: 9px;
+                line-height: 1.2;
+                margin: 0;
+                padding: 8px;
+            }
+            .container {
+                max-width: none;
+                margin: 0;
+                padding: 0;
+            }
+            /* Very compact order items for print */
+            .print-order-item {
+                display: flex;
+                align-items: center;
+                padding: 2px 4px;
+                border-bottom: 1px dotted #ddd;
+                margin-bottom: 1px;
+                page-break-inside: avoid;
+                font-size: 8px;
+            }
+            .print-order-item input[type="checkbox"] {
+                transform: scale(0.8);
+                margin-right: 6px;
+            }
+            .print-group-header {
+                background: #f5f5f5 !important;
+                padding: 4px 6px !important;
+                margin: 6px 0 2px 0 !important;
+                font-size: 10px !important;
+                font-weight: bold;
+                border: 1px solid #ddd;
+            }
+            .order-number-link {
+                background: #f0f0f0 !important;
+                color: #000 !important;
+                border: 1px solid #ccc !important;
+                padding: 1px 4px !important;
+                font-size: 8px !important;
+                margin-right: 4px !important;
+            }
+            .print-customer-name {
+                font-weight: bold;
+                font-size: 8px;
+            }
+            .print-items {
+                font-size: 7px;
+                color: #666;
+                margin-left: 4px;
+            }
+            .print-tag {
+                background: #e8e8e8 !important;
+                border: 1px solid #ccc !important;
+                padding: 1px 3px !important;
+                font-size: 6px !important;
+                margin: 0 2px !important;
+            }
+            .print-tag.highlight {
+                background: #ffeb3b !important;
+                border: 2px solid #f57c00 !important;
+                font-weight: bold !important;
+            }
+            .print-tag.billing-cycle {
+                background: #d4edda !important;
+                border: 2px solid #28a745 !important;
+                font-weight: bold !important;
+                color: #155724 !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="header-top">
+                <div class="header-brand">
+                    <div class="brand-info">
+                        <h1>🎯 RitOrder</h1>
+                        <p style="display: flex; align-items: center; gap: 8px;">
+                            <span style="color: #9ca3af; font-size: 10px;"><span id="shop-name">your store</span></span>
+                            <span id="data-indicator" style="display: none; padding: 2px 6px; border-radius: 3px; font-size: 9px; background: #fff3cd; color: #856404;">
+                                <span id="indicator-text">Demo</span>
+                            </span>
+                        </p>
+                    </div>
+                </div>
+                <div class="header-actions">
+                    <button class="btn btn-secondary" onclick="refreshData()" title="Refresh data">🔄</button>
+                    <button class="btn btn-secondary" onclick="openConfigPanel()" title="Configure widgets">⚙️</button>
+                </div>
+            </div>
+            <div class="tab-nav">
+                <button class="tab-btn active" onclick="switchTab('dashboard')" id="dashboardTab">📊 Dashboard</button>
+                <button class="tab-btn" onclick="switchTab('picklist')" id="picklistTab">📋 Pick & Pack</button>
+            </div>
+        </div>
+        
+        <!-- Widget Filter Controls -->
+        <div class="filter-controls" id="filterControls" style="display: none;">
+            <button class="filter-btn active" onclick="setFilter('all')" id="filterAll">📊 Show All</button>
+            <button class="filter-btn" onclick="setFilter('shipping')" id="filterShipping">🚚 Ship Only</button>
+            <button class="filter-btn" onclick="setFilter('pickup')" id="filterPickup">📦 Pick Up Only</button>
+            <div style="border-left: 1px solid #e5e7eb; margin: 0 12px;"></div>
+            <button class="filter-btn" onclick="toggleSplitView()" id="splitViewBtn">Split View</button>
+        </div>
+
+        <!-- Dashboard Tab Content -->
+        <div id="dashboardContent">
+            <div id="content">
+                <div class="loading">Loading order statistics...</div>
+            </div>
+        </div>
+
+        <!-- Pick & Pack List Tab Content -->
+        <div id="picklistContent" style="display: none;">
+            <div class="loading">Loading pick & pack list...</div>
+        </div>
+        
+        <!-- Compact Mode Section -->
+        <div class="compact-section" id="compactSection" style="display: none;">
+            <div class="compact-header">
+                <h2 id="compactSectionTitle">📋 Compact Widgets</h2>
+            </div>
+            <div class="compact-grid" id="compactGrid">
+                <!-- Compact widgets will be rendered here -->
+            </div>
+        </div>
+        
+        <div class="last-updated" id="last-updated"></div>
+    </div>
+
+    <!-- Order Details Modal -->
+    <div class="overlay" id="orderOverlay" onclick="closeOrderModal()"></div>
+    <div class="order-modal" id="orderModal">
+        <div class="modal-header">
+            <h2 id="modalTitle">Order Details</h2>
+            <div style="display: flex; gap: 8px;">
+                <button class="copy-btn" onclick="copyModalCustomerNames()" id="modalCopyBtn" style="display: none;" title="Copy customer names to clipboard">📋 Copy Names</button>
+                <button class="btn btn-secondary" onclick="closeOrderModal()">✕ Close</button>
+            </div>
+        </div>
+        <div class="modal-content" id="modalContent">
+            <div class="loading">Loading order details...</div>
+        </div>
+    </div>
+
+    <!-- Configuration Panel -->
+    <div class="overlay" id="overlay" onclick="closeConfigPanel()"></div>
+    <div class="config-panel" id="configPanel">
+        <div class="config-header">
+            <h2>Widget Configuration</h2>
+            <button class="btn btn-secondary" onclick="closeConfigPanel()">✕ Close</button>
+        </div>
+        <div class="config-content">
+            <div class="config-section">
+                <h3>📏 Tag Widgets</h3>
+                <p style="color: #6d7175; margin-bottom: 16px;">Create widgets that count orders by tag</p>
+                
+                <div class="form-group">
+                    <label>Available Tags:</label>
+                    <select class="form-control" id="tagSelect" onchange="autoFillTagLabel()">
+                        <option value="">Select a tag...</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label>Custom Label:</label>
+                    <input type="text" class="form-control" id="tagLabel" placeholder="e.g., First Month Subscribers">
+                </div>
+                
+                <div class="form-group">
+                    <label>Display Mode:</label>
+                    <select class="form-control" id="tagDisplayMode">
+                        <option value="block">📊 Block (Large card in main area)</option>
+                        <option value="compact">📋 Compact (Small item in list)</option>
+                    </select>
+                </div>
+                
+                <button class="btn btn-primary" onclick="addTagWidget()">+ Add Tag Widget</button>
+                
+                <div class="widget-list" id="tagWidgetList"></div>
+            </div>
+            
+            <div class="config-section">
+                <h3>📦 Product Variant Widgets</h3>
+                <p style="color: #6d7175; margin-bottom: 16px;">Create widgets that show product quantities</p>
+                
+                <div class="form-group">
+                    <label>Available Variants:</label>
+                    <select class="form-control" id="variantSelect" onchange="autoFillVariantLabel()">
+                        <option value="">Select a variant...</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label>Custom Label:</label>
+                    <input type="text" class="form-control" id="variantLabel" placeholder="e.g., Regular Coffee Orders">
+                </div>
+                
+                <div class="form-group">
+                    <label>Display Mode:</label>
+                    <select class="form-control" id="variantDisplayMode">
+                        <option value="block">📊 Block (Large card in main area)</option>
+                        <option value="compact">📋 Compact (Small item in list)</option>
+                    </select>
+                </div>
+                
+                <button class="btn btn-primary" onclick="addVariantWidget()">+ Add Variant Widget</button>
+                
+                <div class="widget-list" id="variantWidgetList"></div>
+            </div>
+            
+            <div class="config-section">
+                <h3>🔧 All Widgets</h3>
+                <p style="color: #6d7175; margin-bottom: 16px;">Manage order and display of all widgets</p>
+                <div class="widget-list" id="allWidgetsList"></div>
+            </div>
+            
+            <div class="config-section">
+                <h3>📋 Compact Section Settings</h3>
+                <div class="form-group">
+                    <label>Compact Section Title:</label>
+                    <input type="text" class="form-control" id="compactTitleInput" placeholder="Compact Widgets">
+                </div>
+            </div>
+            
+            <div style="border-top: 1px solid #e5e7eb; padding-top: 24px;">
+                <button class="btn btn-primary" onclick="saveConfiguration()" style="width: 100%;">💾 Save Configuration</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global variables
+        let currentData = null;
+        let widgetConfig = { tagWidgets: [], variantWidgets: [], compactTitle: 'Compact Widgets', unifiedOrder: [] };
+        let currentFilter = 'all';
+        let splitViewMode = false;
+        let currentTab = 'dashboard';
+        // STORE CONFIGURATION - Easy to switch between stores
+        const STORES = {
+            production: '146b16-2.myshopify.com',     // Real production store
+            development: 'ritual-store-2.myshopify.com' // Dev/test store
+        };
+        
+        // Change this to switch stores: 'production' or 'development'
+        const CURRENT_STORE = 'production';
+        
+        const shop = new URLSearchParams(window.location.search).get('shop') || STORES[CURRENT_STORE];
+        
+        // Update shop name in header
+        document.getElementById('shop-name').textContent = shop;
+
+        // Initialize Shopify App Bridge
+        let appBridge = null;
+        try {
+            if (window.AppBridge) {
+                appBridge = window.AppBridge.createApp({
+                    apiKey: '33169ee921067f4b8e8160573553c011',
+                    host: new URLSearchParams(window.location.search).get('host') || btoa(shop + '/admin')
+                });
+            }
+        } catch (error) {
+            console.log('App Bridge not available:', error);
+        }
+
+        // Load initial data
+        async function loadData() {
+            try {
+                const [statsResponse, configResponse] = await Promise.all([
+                    fetch(`/api/orders/stats?shop=${shop}`),
+                    fetch(`/api/widgets/config?shop=${shop}`)
+                ]);
+                
+                if (!statsResponse.ok) throw new Error('Failed to load statistics');
+                
+                currentData = await statsResponse.json();
+                
+                if (configResponse.ok) {
+                    widgetConfig = await configResponse.json();
+                }
+                
+                displayData();
+                updateConfigPanel();
+                
+            } catch (error) {
+                console.error('Error loading data:', error);
+                document.getElementById('content').innerHTML = `
+                    <div class="error">
+                        <strong>Error loading data:</strong> ${error.message}
+                        <br><br>
+                        <button class="btn btn-primary" onclick="loadData()">Try Again</button>
+                    </div>
+                `;
+            }
+        }
+
+        // Display the dashboard data
+        function displayData() {
+            if (!currentData) return;
+            
+            const { stats: originalStats, metadata } = currentData;
+            
+            // Apply current filter to get filtered stats
+            const stats = getFilteredStats(originalStats);
+            
+            // Show data source indicator
+            const indicator = document.getElementById('data-indicator');
+            const indicatorText = document.getElementById('indicator-text');
+            
+            if (metadata) {
+                indicator.style.display = 'block';
+                
+                if (metadata.usingRealData === true) {
+                    indicator.style.background = '#d4edda';
+                    indicator.style.color = '#155724';
+                    indicatorText.textContent = `Live`;
+                } else if (metadata.usingRealData === 'hybrid') {
+                    indicator.style.background = '#e1f5fe';
+                    indicator.style.color = '#0277bd';
+                    indicatorText.textContent = `Hybrid`;
+                } else {
+                    indicator.style.background = '#fff3cd';
+                    indicator.style.color = '#856404';
+                    indicatorText.textContent = `Demo`;
+                }
+            }
+            
+            // Show filter controls if we have custom widgets
+            const hasCustomWidgets = (widgetConfig.tagWidgets && widgetConfig.tagWidgets.length > 0) || 
+                                    (widgetConfig.variantWidgets && widgetConfig.variantWidgets.length > 0);
+            document.getElementById('filterControls').style.display = hasCustomWidgets ? 'flex' : 'none';
+            
+            let html = `<div class="stats-grid">`;
+            
+            // Always show Total Orders, but grey out when filtering
+            const totalOrdersClass = currentFilter !== 'all' ? 'stat-card disabled' : 'stat-card';
+            html += `
+                <div class="${totalOrdersClass}">
+                    <h3>Total Orders</h3>
+                    <div class="stat-value">${originalStats.total || 0}</div>
+                    <p class="stat-subtitle">Open orders in system${currentFilter !== 'all' ? ' (disabled during filtering)' : ''}</p>
+                </div>
+            `;
+            
+            // Pickup widget - always visible, shows filtered count (no split view for main widgets)
+            html += `
+                <div class="stat-card clickable-widget" onclick="showOrderDetails('pickup', null, 'Pickup Orders')">
+                    <h3>Pickup Orders</h3>
+                    <div class="stat-value">${stats.pickup || 0}</div>
+                    <p class="stat-subtitle">Ready for pickup · Click for details${currentFilter !== 'all' ? ' (filtered)' : ''}</p>
+                </div>
+            `;
+            
+            // Shipping widget - always visible, shows filtered count (no split view for main widgets)
+            html += `
+                <div class="stat-card clickable-widget" onclick="showOrderDetails('shipping', null, 'Shipping Orders')">
+                    <h3>Shipping Orders</h3>
+                    <div class="stat-value">${stats.shipping || 0}</div>
+                    <p class="stat-subtitle">Need to be shipped · Click for details${currentFilter !== 'all' ? ' (filtered)' : ''}</p>
+                </div>
+            `;
+            
+            // Scheduled Orders widget - new feature
+            html += `
+                <div class="stat-card clickable-widget" onclick="showScheduledOrders()">
+                    <h3>Scheduled Orders</h3>
+                    <div class="stat-value">${stats.scheduled || 0}</div>
+                    <p class="stat-subtitle">Future deliveries · Click for dates${currentFilter !== 'all' ? ' (filtered)' : ''}</p>
+                </div>
+            `;
+            
+            html += `</div>`;
+
+            // Render widgets in unified order if available, otherwise separate by type
+            const allBlockWidgets = createUnifiedWidgetArray().filter(w => w.displayMode !== 'compact');
+            
+            if (allBlockWidgets.length > 0) {
+                html += '<div class="stats-grid">';
+                allBlockWidgets.forEach((widget, index) => {
+                    if (widget.type === 'tag') {
+                        const totalCount = originalStats.tagCounts[widget.tag] || 0;
+                        const filteredCount = stats.tagCounts[widget.tag] || 0;
+                        
+                        if (splitViewMode) {
+                            const shippingPortion = Math.floor(totalCount * (originalStats.shipping / originalStats.total));
+                            const pickupPortion = totalCount - shippingPortion;
+                            html += `
+                                <div class="stat-card custom-widget clickable-widget" onclick="showOrderDetails('tag', '${widget.tag}', '${widget.label}')">
+                                    <h3>${widget.label}</h3>
+                                    <div class="stat-value">${shippingPortion} <span style="color: #6b7280; font-size: 0.6em;">/ ${pickupPortion}</span></div>
+                                    <p class="stat-subtitle">Ship / Pickup split · Click for details</p>
+                                </div>
+                            `;
+                        } else {
+                            html += `
+                                <div class="stat-card custom-widget clickable-widget" onclick="showOrderDetails('tag', '${widget.tag}', '${widget.label}')">
+                                    <h3>${widget.label}</h3>
+                                    <div class="stat-value">${filteredCount}</div>
+                                    <p class="stat-subtitle">Tagged: ${widget.tag} · Click for details${currentFilter !== 'all' ? ' (filtered)' : ''}</p>
+                                </div>
+                            `;
+                        }
+                    } else if (widget.type === 'variant') {
+                        const totalQuantity = originalStats.variantCounts[widget.variant] || 0;
+                        const filteredQuantity = stats.variantCounts[widget.variant] || 0;
+                        
+                        if (splitViewMode) {
+                            const shippingPortion = Math.floor(totalQuantity * (originalStats.shipping / originalStats.total));
+                            const pickupPortion = totalQuantity - shippingPortion;
+                            html += `
+                                <div class="stat-card custom-widget clickable-widget" onclick="showOrderDetails('variant', '${widget.variant}', '${widget.label}')">
+                                    <h3>${widget.label}</h3>
+                                    <div class="stat-value">${shippingPortion} <span style="color: #6b7280; font-size: 0.6em;">/ ${pickupPortion}</span></div>
+                                    <p class="stat-subtitle">Ship / Pickup split · Click for details</p>
+                                </div>
+                            `;
+                        } else {
+                            html += `
+                                <div class="stat-card custom-widget clickable-widget" onclick="showOrderDetails('variant', '${widget.variant}', '${widget.label}')">
+                                    <h3>${widget.label}</h3>
+                                    <div class="stat-value">${filteredQuantity}</div>
+                                    <p class="stat-subtitle">${widget.variant} · Click for details${currentFilter !== 'all' ? ' (filtered)' : ''}</p>
+                                </div>
+                            `;
+                        }
+                    }
+                });
+                html += '</div>';
+            }
+            
+            // Always render compact widgets section
+            renderCompactWidgets();
+            
+            // Add product summary section
+            html += renderProductSummary();
+
+            document.getElementById('content').innerHTML = html;
+            
+            // Update last updated time
+            if (metadata && metadata.lastUpdated) {
+                const lastUpdated = new Date(metadata.lastUpdated);
+                document.getElementById('last-updated').textContent = 
+                    `Last updated: ${lastUpdated.toLocaleString()}`;
+            }
+        }
+
+        // Configuration panel functions
+        function openConfigPanel() {
+            document.getElementById('overlay').classList.add('show');
+            document.getElementById('configPanel').classList.add('open');
+        }
+
+        function closeConfigPanel() {
+            document.getElementById('overlay').classList.remove('show');
+            document.getElementById('configPanel').classList.remove('open');
+        }
+
+        function updateConfigPanel() {
+            if (!currentData) return;
+            
+            // Populate tag select
+            const tagSelect = document.getElementById('tagSelect');
+            tagSelect.innerHTML = '<option value="">Select a tag...</option>';
+            currentData.availableTags.forEach(tag => {
+                tagSelect.innerHTML += `<option value="${tag}">${tag}</option>`;
+            });
+            
+            // Populate variant select
+            const variantSelect = document.getElementById('variantSelect');
+            variantSelect.innerHTML = '<option value="">Select a variant...</option>';
+            currentData.availableVariants.forEach(variant => {
+                variantSelect.innerHTML += `<option value="${variant}">${variant}</option>`;
+            });
+            
+            // Populate compact section title input
+            const compactTitleInput = document.getElementById('compactTitleInput');
+            if (compactTitleInput) {
+                compactTitleInput.value = widgetConfig.compactTitle || 'Compact Widgets';
+            }
+            
+            // Update widget lists
+            updateWidgetLists();
+        }
+
+        function updateWidgetLists() {
+            // Update individual widget type lists (for creation sections)
+            updateTagWidgetList();
+            updateVariantWidgetList();
+            updateUnifiedWidgetList();
+        }
+
+        function updateTagWidgetList() {
+            const tagList = document.getElementById('tagWidgetList');
+            tagList.innerHTML = '';
+            if (widgetConfig.tagWidgets && widgetConfig.tagWidgets.length > 0) {
+                widgetConfig.tagWidgets.forEach((widget, index) => {
+                    tagList.innerHTML += `
+                        <div class="widget-item">
+                            <div class="widget-item-info">
+                                <div class="widget-item-tag">${widget.tag}</div>
+                                <div class="widget-item-label">${widget.label} (${widget.displayMode || 'block'})</div>
+                            </div>
+                            <button class="btn btn-danger" onclick="removeTagWidget(${index})" style="padding: 4px 8px; font-size: 12px;">Remove</button>
+                        </div>
+                    `;
+                });
+            }
+        }
+
+        function updateVariantWidgetList() {
+            const variantList = document.getElementById('variantWidgetList');
+            variantList.innerHTML = '';
+            if (widgetConfig.variantWidgets && widgetConfig.variantWidgets.length > 0) {
+                widgetConfig.variantWidgets.forEach((widget, index) => {
+                    variantList.innerHTML += `
+                        <div class="widget-item">
+                            <div class="widget-item-info">
+                                <div class="widget-item-tag">${widget.variant}</div>
+                                <div class="widget-item-label">${widget.label} (${widget.displayMode || 'block'})</div>
+                            </div>
+                            <button class="btn btn-danger" onclick="removeVariantWidget(${index})" style="padding: 4px 8px; font-size: 12px;">Remove</button>
+                        </div>
+                    `;
+                });
+            }
+        }
+
+        function updateUnifiedWidgetList() {
+            console.log('Updating unified widget list display...');
+            
+            // Create unified list of all widgets for reordering
+            const allWidgetsList = document.getElementById('allWidgetsList');
+            allWidgetsList.innerHTML = '';
+            
+            // Create unified array based on CURRENT configuration order
+            const allWidgets = createUnifiedWidgetArray();
+            
+            console.log('Rendering', allWidgets.length, 'widgets in unified list');
+            
+            allWidgets.forEach((widget, index) => {
+                const displayName = widget.type === 'tag' ? 
+                    `🏷️ ${widget.label} (${widget.tag})` : 
+                    `📦 ${widget.label} (${widget.variant})`;
+                
+                allWidgetsList.innerHTML += `
+                    <div class="widget-item" data-unified-index="${index}">
+                        <div class="order-controls">
+                            <button class="order-btn" onclick="moveUnifiedWidget(${index}, -1)" ${index === 0 ? 'disabled' : ''}>↑</button>
+                            <button class="order-btn" onclick="moveUnifiedWidget(${index}, 1)" ${index === allWidgets.length - 1 ? 'disabled' : ''}>↓</button>
+                        </div>
+                        <div class="widget-item-info">
+                            <div class="widget-item-tag">${displayName}</div>
+                            <div class="widget-item-label">Display: ${widget.displayMode || 'block'}</div>
+                        </div>
+                        <div style="display: flex; gap: 8px;">
+                            <button class="btn btn-secondary" onclick="editWidget('${widget.type}', ${index})" style="padding: 4px 8px; font-size: 12px;">Edit</button>
+                            <button class="btn btn-danger" onclick="removeWidget('${widget.type}', ${index})" style="padding: 4px 8px; font-size: 12px;">Remove</button>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            console.log('Unified widget list updated with', allWidgets.length, 'items');
+        }
+        
+        function removeWidget(type, unifiedIndex) {
+            const allWidgets = createUnifiedWidgetArray();
+            const widget = allWidgets[unifiedIndex];
+            
+            if (widget.type === 'tag') {
+                widgetConfig.tagWidgets.splice(widget.originalIndex, 1);
+            } else {
+                widgetConfig.variantWidgets.splice(widget.originalIndex, 1);
+            }
+            
+            updateWidgetLists();
+            displayData();
+        }
+
+        // Auto-fill label functions
+        function autoFillTagLabel() {
+            const tagSelect = document.getElementById('tagSelect');
+            const tagLabel = document.getElementById('tagLabel');
+            
+            if (tagSelect.value && !tagLabel.value) {
+                // Create a friendly label from the tag
+                let suggestedLabel = tagSelect.value;
+                
+                // Handle common tag patterns
+                if (suggestedLabel.includes('month') || suggestedLabel.includes('Month')) {
+                    const monthMatch = suggestedLabel.match(/(\d+)/);
+                    if (monthMatch) {
+                        suggestedLabel = `Month ${monthMatch[1]} Orders`;
+                    } else {
+                        suggestedLabel = 'Monthly Orders';
+                    }
+                } else if (suggestedLabel.includes('#')) {
+                    suggestedLabel = suggestedLabel.replace('#', '').trim() + ' Orders';
+                } else {
+                    // Default: clean up the tag name
+                    suggestedLabel = suggestedLabel.charAt(0).toUpperCase() + suggestedLabel.slice(1) + ' Orders';
+                }
+                
+                tagLabel.value = suggestedLabel;
+                console.log('Auto-filled tag label:', suggestedLabel);
+            }
+        }
+
+        function autoFillVariantLabel() {
+            const variantSelect = document.getElementById('variantSelect');
+            const variantLabel = document.getElementById('variantLabel');
+            
+            if (variantSelect.value && !variantLabel.value) {
+                // Create a friendly label from the variant
+                const variantText = variantSelect.value;
+                let suggestedLabel = variantText;
+                
+                // Extract just the variant part if it's in "Product - Variant" format
+                if (variantText.includes(' - ')) {
+                    const parts = variantText.split(' - ');
+                    const variant = parts[parts.length - 1]; // Last part is the variant
+                    suggestedLabel = variant;
+                }
+                
+                // Clean up common variant names
+                suggestedLabel = suggestedLabel
+                    .replace(/\b(the|complete|snowboard)\b/gi, '') // Remove common words
+                    .trim()
+                    .replace(/\s+/g, ' ') // Normalize spaces
+                    .split(' ')
+                    .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+                    .join(' ');
+                
+                if (!suggestedLabel) {
+                    suggestedLabel = 'Product Orders';
+                }
+                
+                variantLabel.value = suggestedLabel;
+                console.log('Auto-filled variant label:', suggestedLabel);
+            }
+        }
+
+        function createUnifiedWidgetArray() {
+            // If we have a stored unified order, use that instead of recreating
+            if (widgetConfig.unifiedWidgets && widgetConfig.unifiedWidgets.length > 0) {
+                console.log('Using stored unified order');
+                return widgetConfig.unifiedWidgets.map((widget, index) => ({
+                    ...widget,
+                    originalIndex: index,
+                    displayName: widget.type === 'tag' ? 
+                        `🏷️ ${widget.label} (${widget.tag})` : 
+                        `📦 ${widget.label} (${widget.variant})`
+                }));
+            }
+            
+            // Otherwise create from separate arrays (first time setup)
+            console.log('Creating unified array from separate arrays');
+            const allWidgets = [];
+            
+            if (widgetConfig.tagWidgets) {
+                widgetConfig.tagWidgets.forEach((widget, index) => {
+                    allWidgets.push({
+                        ...widget,
+                        type: 'tag',
+                        originalIndex: index,
+                        displayName: `🏷️ ${widget.label} (${widget.tag})`
+                    });
+                });
+            }
+            
+            if (widgetConfig.variantWidgets) {
+                widgetConfig.variantWidgets.forEach((widget, index) => {
+                    allWidgets.push({
+                        ...widget,
+                        type: 'variant',
+                        originalIndex: index,
+                        displayName: `📦 ${widget.label} (${widget.variant})`
+                    });
+                });
+            }
+            
+            return allWidgets;
+        }
+
+        function moveUnifiedWidget(index, direction) {
+            console.log(`Attempting to move widget at index ${index} direction ${direction}`);
+            
+            // Create unified widget array
+            const unifiedWidgets = createUnifiedWidgetArray();
+            const newIndex = index + direction;
+            
+            console.log('Current unified widgets:', unifiedWidgets.map(w => `${w.type}:${w.label}`));
+            
+            if (newIndex < 0 || newIndex >= unifiedWidgets.length) {
+                console.log('Cannot move - out of bounds');
+                return;
+            }
+            
+            // Simple swap in unified array
+            [unifiedWidgets[index], unifiedWidgets[newIndex]] = [unifiedWidgets[newIndex], unifiedWidgets[index]];
+            
+            console.log('After swap:', unifiedWidgets.map(w => `${w.type}:${w.label}`));
+            
+            // Store the unified order AND rebuild separate arrays
+            widgetConfig.unifiedWidgets = unifiedWidgets.map(widget => ({
+                type: widget.type,
+                tag: widget.tag,
+                variant: widget.variant,
+                label: widget.label,
+                displayMode: widget.displayMode || 'block'
+            }));
+            
+            // Also rebuild separate arrays for backwards compatibility
+            widgetConfig.tagWidgets = [];
+            widgetConfig.variantWidgets = [];
+            
+            unifiedWidgets.forEach(widget => {
+                if (widget.type === 'tag') {
+                    widgetConfig.tagWidgets.push({
+                        tag: widget.tag,
+                        label: widget.label,
+                        displayMode: widget.displayMode || 'block'
+                    });
+                } else if (widget.type === 'variant') {
+                    widgetConfig.variantWidgets.push({
+                        variant: widget.variant,
+                        label: widget.label,
+                        displayMode: widget.displayMode || 'block'
+                    });
+                }
+            });
+            
+            console.log('Rebuilt - Tag widgets:', widgetConfig.tagWidgets.length, 'Variant widgets:', widgetConfig.variantWidgets.length);
+            
+            // Force update display immediately
+            console.log('Forcing UI update...');
+            updateUnifiedWidgetList(); // Specifically update the unified list
+            updateTagWidgetList();     // Update individual lists too
+            updateVariantWidgetList();
+            displayData();             // Update dashboard
+            console.log('UI update completed');
+        }
+
+        function rebuildArraysFromUnified(unifiedWidgets) {
+            console.log('Rebuilding arrays from unified order. Input widgets:', unifiedWidgets.length);
+            
+            // Clear existing arrays
+            const newTagWidgets = [];
+            const newVariantWidgets = [];
+            
+            // Store the unified order for rendering
+            const unifiedOrder = [];
+            
+            // Rebuild arrays maintaining the unified order
+            unifiedWidgets.forEach((widget, index) => {
+                console.log(`Processing widget ${index}: ${widget.type} - ${widget.label}`);
+                
+                // Store unified order reference
+                unifiedOrder.push({
+                    type: widget.type,
+                    id: widget.type === 'tag' ? widget.tag : widget.variant,
+                    position: index
+                });
+                
+                const cleanWidget = {
+                    label: widget.label,
+                    displayMode: widget.displayMode || 'block'
+                };
+                
+                if (widget.type === 'tag') {
+                    cleanWidget.tag = widget.tag;
+                    newTagWidgets.push(cleanWidget);
+                    console.log('Added to tag widgets:', cleanWidget);
+                } else if (widget.type === 'variant') {
+                    cleanWidget.variant = widget.variant;
+                    newVariantWidgets.push(cleanWidget);
+                    console.log('Added to variant widgets:', cleanWidget);
+                }
+            });
+            
+            // Update the config with unified order tracking
+            widgetConfig.tagWidgets = newTagWidgets;
+            widgetConfig.variantWidgets = newVariantWidgets;
+            widgetConfig.unifiedOrder = unifiedOrder;
+            
+            console.log('Rebuilt arrays - Tag widgets:', newTagWidgets.length, 'Variant widgets:', newVariantWidgets.length);
+            console.log('Unified order:', unifiedOrder);
+        }
+
+        function addTagWidget() {
+            const tagSelect = document.getElementById('tagSelect');
+            const tagLabel = document.getElementById('tagLabel');
+            const tagDisplayMode = document.getElementById('tagDisplayMode');
+            
+            if (!tagSelect.value || !tagLabel.value) {
+                alert('Please select a tag and enter a label');
+                return;
+            }
+            
+            widgetConfig.tagWidgets.push({
+                tag: tagSelect.value,
+                label: tagLabel.value,
+                displayMode: tagDisplayMode.value
+            });
+            
+            tagSelect.value = '';
+            tagLabel.value = '';
+            tagDisplayMode.value = 'block';
+            updateWidgetLists();
+        }
+
+        function addVariantWidget() {
+            const variantSelect = document.getElementById('variantSelect');
+            const variantLabel = document.getElementById('variantLabel');
+            const variantDisplayMode = document.getElementById('variantDisplayMode');
+            
+            if (!variantSelect.value || !variantLabel.value) {
+                alert('Please select a variant and enter a label');
+                return;
+            }
+            
+            widgetConfig.variantWidgets.push({
+                variant: variantSelect.value,
+                label: variantLabel.value,
+                displayMode: variantDisplayMode.value
+            });
+            
+            variantSelect.value = '';
+            variantLabel.value = '';
+            variantDisplayMode.value = 'block';
+            updateWidgetLists();
+        }
+
+        function removeTagWidget(index) {
+            widgetConfig.tagWidgets.splice(index, 1);
+            updateWidgetLists();
+        }
+
+        function removeVariantWidget(index) {
+            widgetConfig.variantWidgets.splice(index, 1);
+            updateWidgetLists();
+        }
+
+        function editWidget(type, index) {
+            // Simple edit functionality - populate form fields with existing widget data
+            if (type === 'tag' && widgetConfig.tagWidgets[index]) {
+                const widget = widgetConfig.tagWidgets[index];
+                document.getElementById('tagSelect').value = widget.tag;
+                document.getElementById('tagLabel').value = widget.label;
+                document.getElementById('tagDisplayMode').value = widget.displayMode || 'block';
+                
+                // Remove the existing widget so user can re-add with changes
+                removeTagWidget(index);
+                
+                alert('Widget loaded for editing. Update the values and click "Add Tag Widget" to save changes.');
+            } else if (type === 'variant' && widgetConfig.variantWidgets[index]) {
+                const widget = widgetConfig.variantWidgets[index];
+                document.getElementById('variantSelect').value = widget.variant;
+                document.getElementById('variantLabel').value = widget.label;
+                document.getElementById('variantDisplayMode').value = widget.displayMode || 'block';
+                
+                // Remove the existing widget so user can re-add with changes
+                removeVariantWidget(index);
+                
+                alert('Widget loaded for editing. Update the values and click "Add Variant Widget" to save changes.');
+            }
+        }
+
+        function deleteWidget(type, index) {
+            if (type === 'tag') {
+                removeTagWidget(index);
+            } else {
+                removeVariantWidget(index);
+            }
+            saveConfiguration();
+        }
+
+        // Unified widget reordering functions
+        function moveWidgetUp(unifiedIndex) {
+            if (unifiedIndex <= 0) return;
+            
+            const allWidgets = getAllWidgetsUnified();
+            const widget = allWidgets[unifiedIndex];
+            const targetWidget = allWidgets[unifiedIndex - 1];
+            
+            // Swap widgets in configuration
+            swapWidgetsInConfig(widget, targetWidget);
+            updateWidgetLists();
+            displayData(); // Update dashboard immediately
+            // Note: Don't auto-save on every move - user saves manually
+        }
+
+        function moveWidgetDown(unifiedIndex) {
+            const allWidgets = getAllWidgetsUnified();
+            if (unifiedIndex >= allWidgets.length - 1) return;
+            
+            const widget = allWidgets[unifiedIndex];
+            const targetWidget = allWidgets[unifiedIndex + 1];
+            
+            // Swap widgets in configuration
+            swapWidgetsInConfig(widget, targetWidget);
+            updateWidgetLists();
+            displayData(); // Update dashboard immediately
+            // Note: Don't auto-save on every move - user saves manually
+        }
+
+        function getAllWidgetsUnified() {
+            const allWidgets = [];
+            
+            if (widgetConfig.tagWidgets) {
+                widgetConfig.tagWidgets.forEach((widget, index) => {
+                    allWidgets.push({
+                        ...widget,
+                        type: 'tag',
+                        originalIndex: index
+                    });
+                });
+            }
+            
+            if (widgetConfig.variantWidgets) {
+                widgetConfig.variantWidgets.forEach((widget, index) => {
+                    allWidgets.push({
+                        ...widget,
+                        type: 'variant',
+                        originalIndex: index
+                    });
+                });
+            }
+            
+            return allWidgets;
+        }
+
+        function swapWidgetsInConfig(widget1, widget2) {
+            console.log('Swapping widgets:', widget1.type, widget1.originalIndex, 'with', widget2.type, widget2.originalIndex);
+            
+            if (widget1.type === 'tag' && widget2.type === 'tag') {
+                // Swap within tag widgets array
+                const temp = widgetConfig.tagWidgets[widget1.originalIndex];
+                widgetConfig.tagWidgets[widget1.originalIndex] = widgetConfig.tagWidgets[widget2.originalIndex];
+                widgetConfig.tagWidgets[widget2.originalIndex] = temp;
+                console.log('Swapped tag widgets');
+            } else if (widget1.type === 'variant' && widget2.type === 'variant') {
+                // Swap within variant widgets array
+                const temp = widgetConfig.variantWidgets[widget1.originalIndex];
+                widgetConfig.variantWidgets[widget1.originalIndex] = widgetConfig.variantWidgets[widget2.originalIndex];
+                widgetConfig.variantWidgets[widget2.originalIndex] = temp;
+                console.log('Swapped variant widgets');
+            } else {
+                console.log('Cross-type swapping not yet implemented');
+                // For cross-type swapping, we'd need more complex logic to move between arrays
+            }
+        }
+
+        function editUnifiedWidget(type, originalIndex) {
+            editWidget(type, originalIndex);
+        }
+
+        function removeUnifiedWidget(type, originalIndex) {
+            if (type === 'tag') {
+                removeTagWidget(originalIndex);
+            } else {
+                removeVariantWidget(originalIndex);
+            }
+        }
+
+        async function saveConfiguration() {
+            try {
+                // Update compact section title from input
+                const compactTitleInput = document.getElementById('compactTitleInput');
+                if (compactTitleInput && compactTitleInput.value.trim()) {
+                    widgetConfig.compactTitle = compactTitleInput.value.trim();
+                }
+                
+                const response = await fetch(`/api/widgets/config?shop=${shop}`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(widgetConfig)
+                });
+                
+                if (!response.ok) throw new Error('Failed to save configuration');
+                
+                displayData(); // Refresh the display
+                alert('Configuration saved successfully!');
+                
+            } catch (error) {
+                console.error('Error saving configuration:', error);
+                alert('Failed to save configuration: ' + error.message);
+            }
+        }
+
+        // Tab switching functionality
+        function switchTab(tabName) {
+            currentTab = tabName;
+            
+            // Update tab buttons
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            document.getElementById(tabName + 'Tab').classList.add('active');
+            
+            // Show/hide content
+            if (tabName === 'dashboard') {
+                document.getElementById('dashboardContent').style.display = 'block';
+                document.getElementById('picklistContent').style.display = 'none';
+                document.getElementById('filterControls').style.display = document.getElementById('filterControls').style.display; // Keep current state
+            } else if (tabName === 'picklist') {
+                document.getElementById('dashboardContent').style.display = 'none';
+                document.getElementById('picklistContent').style.display = 'block';
+                document.getElementById('filterControls').style.display = 'none'; // Hide dashboard filters
+                loadPickPackList();
+            }
+        }
+
+        function refreshData() {
+            if (currentTab === 'dashboard') {
+                document.getElementById('content').innerHTML = '<div class="loading">Refreshing data...</div>';
+                loadData();
+            } else if (currentTab === 'picklist') {
+                document.getElementById('picklistContent').innerHTML = '<div class="loading">Refreshing pick & pack list...</div>';
+                loadPickPackList();
+            }
+        }
+
+        // Order details modal functions
+        async function showOrderDetails(type, filter, title) {
+            try {
+                // Show modal
+                document.getElementById('orderOverlay').classList.add('show');
+                document.getElementById('orderModal').classList.add('show');
+                document.getElementById('modalTitle').textContent = title;
+                document.getElementById('modalContent').innerHTML = '<div class="loading">Loading order details...</div>';
+                
+                // Fetch order details
+                let url = `/api/orders/details?shop=${shop}&type=${type}`;
+                if (filter) {
+                    url += `&filter=${encodeURIComponent(filter)}`;
+                }
+                
+                const response = await fetch(url);
+                if (!response.ok) throw new Error('Failed to load order details');
+                
+                const data = await response.json();
+                displayOrderDetails(data);
+                
+            } catch (error) {
+                console.error('Error loading order details:', error);
+                document.getElementById('modalContent').innerHTML = `
+                    <div class="error">
+                        Error loading order details: ${error.message}
+                    </div>
+                `;
+            }
+        }
+
+        function displayOrderDetails(data) {
+            const { orders, totalCount, metadata } = data;
+            
+            // Store data for copying functionality
+            currentModalData = data;
+            
+            if (orders.length === 0) {
+                document.getElementById('modalContent').innerHTML = `
+                    <div style="text-align: center; padding: 40px; color: #6b7280;">
+                        <p style="font-size: 18px; margin-bottom: 8px;">📭 No orders found</p>
+                        <p>No orders match this criteria</p>
+                    </div>
+                `;
+                document.getElementById('modalCopyBtn').style.display = 'none';
+                return;
+            }
+            
+            // Show copy button if we have customer data
+            const hasCustomerNames = orders.some(order => order.customerName && order.customerName !== 'No customer');
+            document.getElementById('modalCopyBtn').style.display = hasCustomerNames ? 'block' : 'none';
+            
+            let html = `
+                <div style="margin-bottom: 16px; padding: 16px; background: #f8f9fa; border-radius: 8px;">
+                    <p><strong>${totalCount} orders</strong> ${metadata.filter ? `for "${metadata.filter}"` : `in ${metadata.type} category`}</p>
+                    <p style="color: #6b7280; margin: 4px 0 0 0;">Data source: ${metadata.usingRealData === true ? 'Live Shopify data' : metadata.usingRealData === 'hybrid' ? 'Real count + estimated details' : 'Demo data'}</p>
+                </div>
+            `;
+            
+            orders.forEach(order => {
+                const orderItems = order.lineItems.map(item => 
+                    `${item.quantity}x ${item.title}${item.variant ? ` - ${item.variant}` : ''}`
+                ).join(', ');
+                
+                html += `
+                    <div class="order-item">
+                        <div class="order-header">
+                            <span class="order-name">${order.name}</span>
+                            <span class="order-type ${order.fulfillmentType.toLowerCase()}">${order.fulfillmentType}</span>
+                        </div>
+                        <div class="customer-name">👤 ${order.customerName}</div>
+                        <div class="order-items">📦 ${orderItems}</div>
+                        ${order.tags.length > 0 ? `<div style="margin-bottom: 8px; font-size: 12px; color: #6b7280;">🏷️ ${order.tags.join(', ')}</div>` : ''}
+                        <a href="${order.shopifyUrl}" target="_blank" class="shopify-link">
+                            🔗 View Order
+                        </a>
+                    </div>
+                `;
+            });
+            
+            document.getElementById('modalContent').innerHTML = html;
+        }
+
+        function closeOrderModal() {
+            document.getElementById('orderOverlay').classList.remove('show');
+            document.getElementById('orderModal').classList.remove('show');
+            // Hide copy button when modal closes
+            document.getElementById('modalCopyBtn').style.display = 'none';
+        }
+
+        // Global variable to store current modal data for copying
+        let currentModalData = null;
+
+        // Scheduled Orders functionality
+        async function showScheduledOrders() {
+            try {
+                // Show modal with scheduled orders breakdown
+                document.getElementById('orderOverlay').classList.add('show');
+                document.getElementById('orderModal').classList.add('show');
+                document.getElementById('modalTitle').textContent = 'Scheduled Orders by Date';
+                document.getElementById('modalContent').innerHTML = '<div class="loading">Loading scheduled orders...</div>';
+                document.getElementById('modalCopyBtn').style.display = 'none';
+                
+                // Get current data to show scheduled breakdown
+                if (!currentData || !currentData.stats.scheduledByDate) {
+                    document.getElementById('modalContent').innerHTML = `
+                        <div style="text-align: center; padding: 40px; color: #6b7280;">
+                            <p style="font-size: 18px; margin-bottom: 8px;">📅 No scheduled orders found</p>
+                            <p>No future delivery dates detected from subscription tags</p>
+                        </div>
+                    `;
+                    return;
+                }
+                
+                const scheduledByDate = currentData.stats.scheduledByDate;
+                const dates = Object.keys(scheduledByDate).sort();
+                
+                if (dates.length === 0) {
+                    document.getElementById('modalContent').innerHTML = `
+                        <div style="text-align: center; padding: 40px; color: #6b7280;">
+                            <p style="font-size: 18px; margin-bottom: 8px;">📅 No scheduled orders found</p>
+                            <p>No future delivery dates detected from subscription tags</p>
+                        </div>
+                    `;
+                    return;
+                }
+                
+                let html = `
+                    <div style="margin-bottom: 16px; padding: 16px; background: #f8f9fa; border-radius: 8px;">
+                        <p><strong>${Object.values(scheduledByDate).reduce((a, b) => a + b, 0)} total scheduled orders</strong> across ${dates.length} delivery dates</p>
+                        <p style="color: #6b7280; margin: 4px 0 0 0;">Based on subscription delivery schedules and billing cycles</p>
+                    </div>
+                `;
+                
+                dates.forEach(dateStr => {
+                    const count = scheduledByDate[dateStr];
+                    const displayDate = new Date(dateStr + 'T00:00:00').toLocaleDateString('en-US', { 
+                        weekday: 'long',
+                        year: 'numeric', 
+                        month: 'long', 
+                        day: 'numeric' 
+                    });
+                    
+                    html += `
+                        <div style="background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 6px; padding: 12px; margin-bottom: 8px;">
+                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                <div>
+                                    <div style="font-weight: 600; color: #202223;">${displayDate}</div>
+                                    <div style="font-size: 12px; color: #6b7280;">${count} orders scheduled for delivery</div>
+                                </div>
+                                <div style="font-size: 24px; font-weight: 800; color: #5c6ac4;">${count}</div>
+                            </div>
+                        </div>
+                    `;
+                });
+                
+                document.getElementById('modalContent').innerHTML = html;
+                
+            } catch (error) {
+                console.error('Error showing scheduled orders:', error);
+                document.getElementById('modalContent').innerHTML = `
+                    <div class="error">
+                        Error loading scheduled orders: ${error.message}
+                    </div>
+                `;
+            }
+        }
+
+        // Copy customer names from modal
+        async function copyModalCustomerNames() {
+            if (!currentModalData || !currentModalData.orders) {
+                alert('No customer data available to copy');
+                return;
+            }
+
+            try {
+                // Extract customer names from current modal data
+                const customerNames = currentModalData.orders
+                    .map(order => order.customerName)
+                    .filter(name => name && name !== 'No customer')
+                    .join('\n');
+
+                if (!customerNames) {
+                    alert('No customer names to copy (all orders are "No customer")');
+                    return;
+                }
+
+                // Copy to clipboard
+                await navigator.clipboard.writeText(customerNames);
+
+                // Visual feedback
+                const button = document.getElementById('modalCopyBtn');
+                const originalText = button.innerHTML;
+                button.innerHTML = '✅ Copied!';
+                button.classList.add('copied');
+
+                setTimeout(() => {
+                    button.innerHTML = originalText;
+                    button.classList.remove('copied');
+                }, 2000);
+
+                console.log('Copied ' + currentModalData.orders.length + ' customer names from modal');
+
+            } catch (error) {
+                console.error('Failed to copy customer names from modal:', error);
+                alert('Failed to copy names to clipboard.');
+            }
+        }
+
+        // Widget filtering functions
+        function setFilter(filterType) {
+            currentFilter = filterType;
+            splitViewMode = false; // Disable split view when using single filter
+            
+            // Update button states
+            document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
+            document.getElementById(`filter${filterType.charAt(0).toUpperCase() + filterType.slice(1)}`).classList.add('active');
+            document.getElementById('splitViewBtn').classList.remove('active');
+            
+            // Re-render dashboard with filtered values
+            displayData();
+        }
+
+        function toggleSplitView() {
+            splitViewMode = !splitViewMode;
+            
+            if (splitViewMode) {
+                // Enable split view and reset other filters
+                currentFilter = 'all';
+                document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
+                document.getElementById('filterAll').classList.add('active');
+                document.getElementById('splitViewBtn').classList.add('active');
+            } else {
+                document.getElementById('splitViewBtn').classList.remove('active');
+            }
+            
+            displayData();
+        }
+
+        // Calculate filtered stats based on current filter
+        function getFilteredStats(originalStats) {
+            if (currentFilter === 'all') {
+                return originalStats;
+            }
+            
+            // For filtered views, we need to recalculate all stats based on only the filtered orders
+            // This is a limitation since we don't have individual order details in the frontend
+            // We'll approximate based on the filter type
+            
+            const filteredStats = {
+                total: originalStats.total,
+                pickup: originalStats.pickup,
+                shipping: originalStats.shipping,
+                tagCounts: {...originalStats.tagCounts},
+                variantCounts: {...originalStats.variantCounts}
+            };
+            
+            if (currentFilter === 'pickup') {
+                // Show only pickup-related metrics
+                filteredStats.shipping = 0; // Hide shipping count when viewing pickup only
+                // Adjust tag and variant counts to reflect only pickup orders (approximation)
+                Object.keys(filteredStats.tagCounts).forEach(tag => {
+                    filteredStats.tagCounts[tag] = Math.floor(filteredStats.tagCounts[tag] * (originalStats.pickup / originalStats.total));
+                });
+                Object.keys(filteredStats.variantCounts).forEach(variant => {
+                    filteredStats.variantCounts[variant] = Math.floor(filteredStats.variantCounts[variant] * (originalStats.pickup / originalStats.total));
+                });
+            } else if (currentFilter === 'shipping') {
+                // Show only shipping-related metrics
+                filteredStats.pickup = 0; // Hide pickup count when viewing shipping only
+                // Adjust tag and variant counts to reflect only shipping orders (approximation)
+                Object.keys(filteredStats.tagCounts).forEach(tag => {
+                    filteredStats.tagCounts[tag] = Math.floor(filteredStats.tagCounts[tag] * (originalStats.shipping / originalStats.total));
+                });
+                Object.keys(filteredStats.variantCounts).forEach(variant => {
+                    filteredStats.variantCounts[variant] = Math.floor(filteredStats.variantCounts[variant] * (originalStats.shipping / originalStats.total));
+                });
+            }
+            
+            return filteredStats;
+        }
+
+        // Display mode functions
+        function setDisplayMode(mode) {
+            displayMode = mode;
+            
+            // Update button states
+            document.querySelectorAll('.mode-btn').forEach(btn => btn.classList.remove('active'));
+            if (mode === 'block') {
+                document.getElementById('blockModeBtn').classList.add('active');
+                document.getElementById('compactSection').style.display = 'none';
+            } else {
+                document.getElementById('compactModeBtn').classList.add('active');
+                document.getElementById('compactSection').style.display = 'block';
+            }
+            
+            // Re-render dashboard
+            displayData();
+        }
+
+        // Compact mode rendering - only widgets configured for compact display
+        function renderCompactWidgets() {
+            if (!currentData) return;
+            
+            const { stats: originalStats } = currentData;
+            const stats = getFilteredStats(originalStats);
+            let compactHtml = '';
+            
+            // Add custom tag widgets configured for compact mode
+            const compactTagWidgets = widgetConfig.tagWidgets ? widgetConfig.tagWidgets.filter(w => w.displayMode === 'compact') : [];
+            compactTagWidgets.forEach(widget => {
+                const totalCount = originalStats.tagCounts[widget.tag] || 0;
+                const filteredCount = stats.tagCounts[widget.tag] || 0;
+                
+                if (splitViewMode) {
+                    // Show split view in compact mode too
+                    const shippingPortion = Math.floor(totalCount * (originalStats.shipping / originalStats.total));
+                    const pickupPortion = totalCount - shippingPortion;
+                    compactHtml += `
+                        <div class="compact-widget" onclick="showOrderDetails('tag', '${widget.tag}', '${widget.label}')">
+                            <span class="compact-widget-label">${widget.label}</span>
+                            <span class="compact-widget-value">${shippingPortion}/${pickupPortion}</span>
+                        </div>
+                    `;
+                } else {
+                    compactHtml += `
+                        <div class="compact-widget" onclick="showOrderDetails('tag', '${widget.tag}', '${widget.label}')">
+                            <span class="compact-widget-label">${widget.label}</span>
+                            <span class="compact-widget-value">${filteredCount}</span>
+                        </div>
+                    `;
+                }
+            });
+            
+            // Add custom variant widgets configured for compact mode
+            const compactVariantWidgets = widgetConfig.variantWidgets ? widgetConfig.variantWidgets.filter(w => w.displayMode === 'compact') : [];
+            compactVariantWidgets.forEach(widget => {
+                const totalQuantity = originalStats.variantCounts[widget.variant] || 0;
+                const filteredQuantity = stats.variantCounts[widget.variant] || 0;
+                
+                if (splitViewMode) {
+                    // Show split view in compact mode
+                    const shippingPortion = Math.floor(totalQuantity * (originalStats.shipping / originalStats.total));
+                    const pickupPortion = totalQuantity - shippingPortion;
+                    compactHtml += `
+                        <div class="compact-widget" onclick="showOrderDetails('variant', '${widget.variant}', '${widget.label}')">
+                            <span class="compact-widget-label">${widget.label}</span>
+                            <span class="compact-widget-value">${shippingPortion}/${pickupPortion}</span>
+                        </div>
+                    `;
+                } else {
+                    compactHtml += `
+                        <div class="compact-widget" onclick="showOrderDetails('variant', '${widget.variant}', '${widget.label}')">
+                            <span class="compact-widget-label">${widget.label}</span>
+                            <span class="compact-widget-value">${filteredQuantity}</span>
+                        </div>
+                    `;
+                }
+            });
+            
+            // Show/hide compact section based on whether any widgets are configured for compact mode
+            const hasCompactWidgets = compactTagWidgets.length > 0 || compactVariantWidgets.length > 0;
+            document.getElementById('compactSection').style.display = hasCompactWidgets ? 'block' : 'none';
+            
+            // Update compact section title
+            document.getElementById('compactSectionTitle').textContent = `📋 ${widgetConfig.compactTitle || 'Compact Widgets'}`;
+            
+            document.getElementById('compactGrid').innerHTML = compactHtml;
+        }
+
+        // Pick & Pack List functionality
+        let currentGroupBy = 'fulfillment';
+        let currentSortBy = 'orderNumber';
+        
+        async function loadPickPackList(groupBy = 'fulfillment', sortBy = 'orderNumber') {
+            currentGroupBy = groupBy;
+            currentSortBy = sortBy;
+            
+            try {
+                const response = await fetch(`/api/pick-pack-list?shop=${shop}&groupBy=${groupBy}&sortBy=${sortBy}`);
+                if (!response.ok) throw new Error('Failed to load pick & pack list');
+                
+                const data = await response.json();
+                displayPickPackList(data);
+                
+            } catch (error) {
+                console.error('Error loading pick & pack list:', error);
+                document.getElementById('picklistContent').innerHTML = `
+                    <div class="error">
+                        <strong>Error loading pick & pack list:</strong> ${error.message}
+                        <br><br>
+                        <button class="btn btn-primary" onclick="loadPickPackList()">Try Again</button>
+                    </div>
+                `;
+            }
+        }
+
+        function displayPickPackList(data) {
+            const { groupedOrders, totalOrders, groupBy, metadata } = data;
+            
+            let html = `
+                <div style="background: white; padding: 16px; border-radius: 8px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                        <h2 style="margin: 0; font-size: 18px;">📋 Pick & Pack List</h2>
+                        <div style="display: flex; align-items: center; gap: 12px;">
+                            <span style="font-size: 12px; color: #6b7280; font-weight: 600;">Group by:</span>
+                            <div style="display: flex; gap: 4px;">
+                                <button class="btn ${currentGroupBy === 'fulfillment' ? 'btn-primary' : 'btn-secondary'}" onclick="loadPickPackList('fulfillment', currentSortBy)" style="font-size: 11px; padding: 4px 8px;">Ship/Pickup</button>
+                                <button class="btn ${currentGroupBy === 'product' ? 'btn-primary' : 'btn-secondary'}" onclick="loadPickPackList('product', currentSortBy)" style="font-size: 11px; padding: 4px 8px;">Product</button>
+                                <button class="btn ${currentGroupBy === 'customer' ? 'btn-primary' : 'btn-secondary'}" onclick="loadPickPackList('customer', currentSortBy)" style="font-size: 11px; padding: 4px 8px;">Customer</button>
+                            </div>
+                            <div style="border-left: 1px solid #e5e7eb; margin: 0 8px; height: 20px;"></div>
+                            <span style="font-size: 12px; color: #6b7280; font-weight: 600;">Sort by:</span>
+                            <div style="display: flex; gap: 4px;">
+                                <button class="btn ${currentSortBy === 'orderNumber' ? 'btn-primary' : 'btn-secondary'}" onclick="loadPickPackList(currentGroupBy, 'orderNumber')" style="font-size: 11px; padding: 4px 8px;">Order #</button>
+                                <button class="btn ${currentSortBy === 'customerName' ? 'btn-primary' : 'btn-secondary'}" onclick="loadPickPackList(currentGroupBy, 'customerName')" style="font-size: 11px; padding: 4px 8px;">Name A-Z</button>
+                                <button class="btn ${currentSortBy === 'subscriptionMonth' ? 'btn-primary' : 'btn-secondary'}" onclick="loadPickPackList(currentGroupBy, 'subscriptionMonth')" style="font-size: 11px; padding: 4px 8px;">Newest</button>
+                            </div>
+                            <div style="border-left: 1px solid #e5e7eb; margin: 0 8px; height: 20px;"></div>
+                            <button class="btn btn-secondary" onclick="printPickList()" style="font-size: 11px; padding: 4px 8px;">🖨️ Print</button>
+                        </div>
+                    </div>
+                    <p style="color: #6b7280; margin: 0; font-size: 12px;">${totalOrders} orders · ${metadata.usingRealData === true ? 'Live data' : metadata.usingRealData === 'hybrid' ? 'Hybrid data' : 'Demo data'}</p>
+                </div>
+            `;
+            
+            // Render grouped orders
+            Object.keys(groupedOrders).forEach(groupKey => {
+                const orders = groupedOrders[groupKey];
+                if (orders.length === 0) return;
+                
+                html += `
+                    <div style="background: white; border-radius: 8px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); overflow: hidden;">
+                        <div style="background: #f8f9fa; padding: 12px 16px; border-bottom: 1px solid #e5e7eb; display: flex; justify-content: space-between; align-items: center;">
+                            <h3 style="margin: 0; font-size: 16px; color: #202223;">${formatGroupTitle(groupKey, groupBy)} (${orders.length} orders)</h3>
+                            <button class="copy-btn" onclick="copyCustomerNames('${groupKey}', '${groupBy}')" title="Copy customer names to clipboard">
+                                📋 Copy Names
+                            </button>
+                        </div>
+                        <div style="padding: 8px;">
+                `;
+                
+                // Sort orders by subscription month (newest subscribers first)
+                const sortedOrders = orders.sort((a, b) => b.subscriptionMonth - a.subscriptionMonth);
+                
+                sortedOrders.forEach(order => {
+                    const monthBadge = order.subscriptionMonth > 0 ? 
+                        `<span style="background: #e1f5fe; color: #0277bd; padding: 2px 6px; border-radius: 4px; font-size: 10px; margin-left: 8px;">Month ${order.subscriptionMonth}</span>` : '';
+                    
+                    // Create Shopify admin URL for the order
+                    const orderNumber = order.id.toString().replace('gid://shopify/Order/', '');
+                    const shopifyUrl = `https://${shop}/admin/orders/${orderNumber}`;
+                    
+                    // Format tags with smart highlighting
+                    const tagsHtml = order.tags.length > 0 ? 
+                        order.tags.map(tag => {
+                            // Check for different tag types to highlight
+                            const isBillingCycle = /billing\s+cycle\s*#?\s*\d+/i.test(tag);
+                            const isFirstMonth = tag.toLowerCase().includes('month') || tag.toLowerCase().includes('first');
+                            
+                            let tagStyle = '';
+                            let tagClass = 'print-tag';
+                            
+                            if (isBillingCycle) {
+                                // Green highlighting for billing cycle tags
+                                tagStyle = 'background: #d4edda; color: #155724; border: 1px solid #c3e6cb;';
+                                tagClass += ' billing-cycle';
+                            } else if (isFirstMonth) {
+                                // Yellow highlighting for first month tags
+                                tagStyle = 'background: #fff3cd; color: #856404; border: 1px solid #fbbf24;';
+                                tagClass += ' highlight';
+                            } else {
+                                // Default tag styling
+                                tagStyle = 'background: #f1f3f4; color: #5f6368;';
+                            }
+                            
+                            return `<span class="${tagClass}" style="${tagStyle} padding: 1px 4px; border-radius: 3px; font-size: 9px; margin-right: 4px;">${tag}</span>`;
+                        }).join('') : '';
+                    
+                    html += `
+                        <div class="print-order-item" style="display: flex; align-items: center; padding: 8px; border: 1px solid #f0f0f0; border-radius: 6px; margin-bottom: 6px;">
+                            <input type="checkbox" style="margin-right: 12px; transform: scale(1.2);">
+                            <div style="flex: 1;">
+                                <div style="font-weight: 600; font-size: 14px; color: #202223; display: flex; align-items: center; margin-bottom: 4px;">
+                                    <a href="${shopifyUrl}" target="_blank" class="order-number-link">${order.name}</a>
+                                    <span class="print-customer-name">${order.customerName}</span>${monthBadge}
+                                </div>
+                                <div style="font-size: 12px; color: #6b7280; margin-bottom: 4px;" class="print-items">
+                                    ${order.lineItems.map(item => `${item.quantity}x ${item.title} - ${item.variant}`).join(', ')}
+                                </div>
+                                ${tagsHtml ? `<div style="margin-top: 4px;">${tagsHtml}</div>` : ''}
+                            </div>
+                            <div style="font-size: 11px; color: #9ca3af;">
+                                ${order.fulfillmentType === 'pickup' ? '📦 Pickup' : '🚚 Ship'}
+                            </div>
+                        </div>
+                    `;
+                });
+                
+                html += `
+                        </div>
+                    </div>
+                `;
+            });
+            
+            document.getElementById('picklistContent').innerHTML = html;
+        }
+
+        function formatGroupTitle(groupKey, groupBy) {
+            if (groupBy === 'fulfillment') {
+                return groupKey === 'pickup' ? '📦 Pickup Orders' : '🚚 Shipping Orders';
+            } else if (groupBy === 'product') {
+                return `📦 ${groupKey}`;
+            } else if (groupBy === 'customer') {
+                return `👤 ${groupKey}`;
+            }
+            return groupKey;
+        }
+
+        function printPickList() {
+            window.print();
+        }
+
+        // Copy customer names functionality
+        async function copyCustomerNames(groupKey, groupBy) {
+            try {
+                // Get current pick & pack data
+                const response = await fetch(`/api/pick-pack-list?shop=${shop}&groupBy=${groupBy}&sortBy=${currentSortBy}`);
+                if (!response.ok) throw new Error('Failed to load pick & pack data');
+                
+                const data = await response.json();
+                const orders = data.groupedOrders[groupKey] || [];
+                
+                if (orders.length === 0) {
+                    alert('No orders found in this group');
+                    return;
+                }
+                
+                // Extract customer names and format for spreadsheet
+                const customerNames = orders
+                    .map(order => order.customerName)
+                    .filter(name => name && name !== 'No customer') // Filter out empty names
+                    .join('\n'); // Line break for spreadsheet cells
+                
+                if (!customerNames) {
+                    alert('No customer names to copy (all orders are "No customer")');
+                    return;
+                }
+                
+                // Copy to clipboard using modern Clipboard API
+                await navigator.clipboard.writeText(customerNames);
+                
+                // Visual feedback
+                const button = document.querySelector('button[onclick*="' + groupKey + '"][onclick*="' + groupBy + '"]');
+                if (button) {
+                    const originalText = button.innerHTML;
+                    button.innerHTML = '✅ Copied!';
+                    button.classList.add('copied');
+                    
+                    setTimeout(() => {
+                        button.innerHTML = originalText;
+                        button.classList.remove('copied');
+                    }, 2000);
+                }
+                
+                console.log('Copied ' + orders.length + ' customer names to clipboard for ' + groupKey + ' group');
+                
+            } catch (error) {
+                console.error('Failed to copy customer names:', error);
+                alert('Failed to copy names to clipboard. Make sure your browser supports clipboard access.');
+            }
+        }
+
+        // Product Summary functionality
+        function renderProductSummary() {
+            if (!currentData || !currentData.stats.variantCounts) {
+                return '';
+            }
+            
+            const { stats: originalStats } = currentData;
+            const stats = getFilteredStats(originalStats);
+            
+            // Get top products by order count
+            const productEntries = Object.entries(stats.variantCounts)
+                .filter(([variant, count]) => count > 0)
+                .sort(([,a], [,b]) => b - a) // Sort by count descending
+                .slice(0, 12); // Show top 12 products
+            
+            if (productEntries.length === 0) {
+                return '';
+            }
+            
+            let html = `
+                <div class="product-summary-section">
+                    <div class="product-summary-header">
+                        <h2>📦 Product Summary</h2>
+                    </div>
+                    <div class="product-grid">
+            `;
+            
+            productEntries.forEach(([variant, count]) => {
+                // Show full product name without truncation
+                const displayName = variant;
+                
+                html += `
+                    <div class="product-card" onclick="showOrderDetails('variant', '${variant}', '${variant}')">
+                        <div class="product-count">${count}</div>
+                        <div class="product-name">${displayName}</div>
+                    </div>
+                `;
+            });
+            
+            html += `
+                    </div>
+                </div>
+            `;
+            
+            return html;
+        }
+
+        // Auto-refresh every 5 minutes
+        setInterval(() => {
+            if (currentTab === 'dashboard') {
+                loadData();
+            } else if (currentTab === 'picklist') {
+                loadPickPackList();
+            }
+        }, 5 * 60 * 1000);
+
+        // Load data when page loads
+        if (shop) {
+            loadData();
+        } else {
+            document.getElementById('content').innerHTML = `
+                <div class="error">
+                    Missing shop parameter
+                </div>
+            `;
+        }
+    </script>
+</body>
+</html>
